@@ -1,0 +1,38 @@
+# Environment files with secrets
+.env
+
+# macOS
+.DS_Store
+._*
+
+# WordPress
+wp-content/uploads/
+wp-content/upgrade/
+wp-content/cache/
+wp-content/backup-db/
+wp-content/backups/
+wp-content/blogs.dir/
+wp-content/logs/
+*.log
+
+# MySQL data
+*_data/
+*_data_*/
+mysql/db_data/
+
+# SSL Certificates (if using custom certs)
+# Uncomment if you don't want to commit your local dev certs
+# config/apache/certs/*.crt
+# config/apache/certs/*.key
+# config/apache/certs/*.pem
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Temp files
+*.tmp
+*.bak

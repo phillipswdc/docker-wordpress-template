@@ -1,0 +1,77 @@
+services:
+  wordpress:
+    depends_on:
+      - database
+    build:
+      context: .
+      dockerfile: ./docker/wordpress.${ARCH:-arm64v8}.dockerfile
+    container_name: ${PROJECT_NAME}_wordpress
+    ports:
+      - "${WP_HTTP_PORT:-8280}:80"
+      - "${WP_HTTPS_PORT:-8443}:443"
+    restart: unless-stopped
+    environment:
+      WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+      WORDPRESS_DEBUG: ${WORDPRESS_DEBUG:-1}
+    volumes:
+      # WordPress files
+      - ./${PROJECT_NAME}:/var/www/html
+      # PHP configuration
+      - ./config/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini
+      - ./config/php/error-logging.ini:/usr/local/etc/php/conf.d/error-logging.ini
+      - ./config/php/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+    networks:
+      - wordpress_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  database:
+    image: ${ARCH:-arm64v8}/mysql:latest
+    container_name: ${PROJECT_NAME}_database
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - wordpress_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  phpmyadmin:
+    depends_on:
+      - database
+    image: ${ARCH:-arm64v8}/phpmyadmin:latest
+    container_name: ${PROJECT_NAME}_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    environment:
+      PMA_HOST: database
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - ./config/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini
+    networks:
+      - wordpress_network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  wordpress_network:
+    driver: bridge
