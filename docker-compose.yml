@@ -4,7 +4,7 @@ services:
       - database
     build:
       context: .
-      dockerfile: ./docker/wordpress.${ARCH:-arm64v8}.dockerfile
+      dockerfile: ./docker/wordpress.dockerfile
     container_name: ${PROJECT_NAME}_wordpress
     ports:
       - "${WP_HTTP_PORT:-8280}:80"
@@ -17,12 +17,13 @@ services:
       WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
       WORDPRESS_DEBUG: ${WORDPRESS_DEBUG:-1}
     volumes:
-      # WordPress files
       - ./${PROJECT_NAME}:/var/www/html
-      # PHP configuration
-      - ./config/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini
-      - ./config/php/error-logging.ini:/usr/local/etc/php/conf.d/error-logging.ini
-      - ./config/php/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+      - ./config/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
+      - ./config/php/error-logging.ini:/usr/local/etc/php/conf.d/error-logging.ini:ro
+      - ./config/php/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini:ro
+      - ./config/apache/000-default.conf:/etc/apache2/sites-available/000-default.conf:ro
+      - ./config/apache/000-default.ssl.conf:/etc/apache2/sites-enabled/000-default.ssl.conf:ro
+      - ./config/apache/certs:/etc/apache2/certs:ro
     networks:
       - wordpress_network
     healthcheck:
@@ -32,7 +33,7 @@ services:
       retries: 3
 
   database:
-    image: ${ARCH:-arm64v8}/mysql:latest
+    image: mysql:8.4
     container_name: ${PROJECT_NAME}_database
     ports:
       - "${MYSQL_PORT:-3306}:3306"
@@ -55,7 +56,7 @@ services:
   phpmyadmin:
     depends_on:
       - database
-    image: ${ARCH:-arm64v8}/phpmyadmin:latest
+    image: phpmyadmin:5
     container_name: ${PROJECT_NAME}_phpmyadmin
     restart: unless-stopped
     ports:
@@ -63,8 +64,7 @@ services:
     environment:
       PMA_HOST: database
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-    volumes:
-      - ./config/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini
+      UPLOAD_LIMIT: 2000M
     networks:
       - wordpress_network
 
